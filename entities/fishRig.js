@@ -124,16 +124,15 @@ export function createRiggedFish({ scene, score = 0, type = 'classic', opts = {}
     segments, // legacy compatibility for showcase
     wiggleRotAmp: 0.24,
     tailMaxRot: 0.16,
-    pattern: opts.pattern || (isVitiligo ? 'diagBounce' : ['sine','zigzag','drift'][Math.floor(Math.random()*3)]),
+    pattern: opts.pattern || (isVitiligo ? 'bankBounce' : ['sine','zigzag','drift'][Math.floor(Math.random()*3)]),
     drift: 0,
     sizeScale,
     rareTiny,
     weight,
     sprinter,
     boosted,
-    crossDir: isVitiligo ? (xPos < 0 ? 1 : -1) : 1,
-    crossSpeed: isVitiligo ? (THREE.MathUtils.randFloat(0.035, 0.085) * (boosted ? 1.3 : 1.0)) : 0,
-    diagWobblePhase: Math.random() * Math.PI * 2
+    crossDir: 1,
+    crossSpeed: isVitiligo ? (0.055 * (boosted ? 1.6 : 1.0)) : 0
   };
 
   group.traverse(o => { if (o.isMesh || o.isGroup) o.frustumCulled = false; });
@@ -161,13 +160,12 @@ export function updateRiggedFish(fish) {
 
   // Lateral movement
   ud.swimTimer += 0.07;
-  if (ud.pattern === 'diagBounce') {
-    const half = 3.3, margin = 0.2;
-    const wobble = 1 + Math.sin(ud.swimTimer * 1.3 + (ud.diagWobblePhase || 0)) * 0.25;
-    const s = (ud.crossSpeed || 0.05) * wobble;
-    fish.position.x += s * (ud.crossDir || 1);
-    if (fish.position.x > half - margin) { ud.crossDir = -1; ud.crossSpeed = THREE.MathUtils.randFloat(0.035, 0.095); ud.diagWobblePhase = Math.random()*Math.PI*2; }
-    if (fish.position.x < -half + margin) { ud.crossDir = 1; ud.crossSpeed = THREE.MathUtils.randFloat(0.035, 0.095); ud.diagWobblePhase = Math.random()*Math.PI*2; }
+  if (ud.pattern === 'bankBounce') {
+    const half=3.3,m=0.15,s=ud.crossSpeed||0.05;
+    fish.position.x += s*(ud.crossDir||1);
+    if (fish.position.x>half-m) ud.crossDir = -1;
+    if (fish.position.x<-half+m) ud.crossDir = 1;
+    const p=fish.parent; if(p){ for(const o of p.children){ if(o!==fish && o.name==='fish' && !o.userData?.thrown){ const dz=Math.abs(o.position.z-fish.position.z); const dx=Math.abs(o.position.x-fish.position.x); if(dz<0.8 && dx<0.6){ ud.crossDir*=-1; if(o.userData?.pattern==='bankBounce') o.userData.crossDir*=-1; break; }}}}
   } else {
     let weave = 0;
     if (ud.pattern === 'sine') weave = Math.sin(ud.swimTimer * ud.swimFrequency) * ud.swimAmplitude;
